@@ -20,6 +20,19 @@
 
 每次审查都写一行 JSON 日志到插件数据目录的 `review.log.jsonl`（只记工具名、决策和概率，不记参数原文，密钥类内容先脱敏）。
 
+## Bivia 免费额度：注册送 1B tokens
+
+Articul8 正在做 Bivia 上线活动：**前 10,000 名早期用户注册即送 10 亿（1B）Bivia tokens**，无需订阅、无需绑卡。按官方价 $0.042/百万输入 tokens（输出免费）折算约值 $42，足够这个插件用很久——本地规则不耗额度，需要 Bivia 审查的动作每次最低计费 1,000 tokens，实际瓶颈是每日约 6,000 次请求上限。免费额度有效期以账户页面显示为准（实测为到账后 90 天）。
+
+领取步骤：
+
+1. 打开 [articul8.ai/bivia](https://articul8.ai/bivia)，点 Claim / Try Bivia Free，进入 app.articul8.ai 注册（邮箱一次性验证码即可）。
+2. 走完 $0 Checkout（页面会写明 No card needed to start），创建 workspace。
+3. 在 **Plan & Usage** 确认 Bivia Free tokens 显示 1.0B / 1.0B。
+4. 创建 API Key，按下面「安装」一节设为环境变量 `A8_API_KEY`。
+
+注意：名额先到先得、活动可能随时结束，领之前以官方页面和账户实际到账为准；Bivia 是决策/分类模型（返回校准概率，不生成文本），不是聊天模型。
+
 ## 安装
 
 前置条件：Antigravity（App/CLI/IDE 均可）、Node.js（hook 用 `node` 运行，Windows 兼容）、一个 Articul8 API Key。
