@@ -1,0 +1,7 @@
+*.log
+*.log.jsonl
+review.log.jsonl
+.bivia-auto-review.json
+.env
+*.zip
+node_modules/

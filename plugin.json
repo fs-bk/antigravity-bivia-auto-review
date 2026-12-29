@@ -1,0 +1,1 @@
+{"$schema":"https://antigravity.google/schemas/v1/plugin.json","description":"Automatic pre-tool review for Antigravity: deterministic local guardrails plus Articul8 Bivia calibrated risk decisions. Safe actions auto-approve, risky ones go to the human, extreme ones are blocked.","displayName":"Bivia Auto Review","name":"bivia-auto-review","version":"0.2.0"}

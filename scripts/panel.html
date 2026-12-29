@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bivia 自动审查</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; margin: 0; padding: 16px; font-size: 14px; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .sub { opacity: .65; margin-bottom: 14px; font-size: 12px; }
+  .group { margin-bottom: 14px; }
+  .group > .label { font-weight: 600; margin-bottom: 6px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    flex: 1; min-width: 96px; padding: 9px 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid rgba(127,127,127,.45); background: transparent; color: inherit; font-size: 13px;
+  }
+  button:hover { border-color: rgba(127,127,127,.9); }
+  button.active { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
+  button.active.warn { background: #d97706; border-color: #d97706; }
+  button.active.off { background: #6b7280; border-color: #6b7280; }
+  .status { margin-top: 6px; font-size: 12px; opacity: .75; min-height: 16px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+</style>
+</head>
+<body>
+<h1><span class="dot" id="dot" style="background:#22c55e"></span>Bivia 自动审查</h1>
+<div class="sub">切换立即生效，无需重启。安全动作自动放行，风险动作转人工，极端动作拦截。</div>
+
+<div class="group">
+  <div class="label">权限模式</div>
+  <div class="row">
+    <button data-mode="enforce">正常审查</button>
+    <button data-mode="observe" class="warn">观察模式</button>
+    <button data-mode="off" class="off">关闭审查</button>
+  </div>
+</div>
+
+<div class="group">
+  <div class="label">严格程度</div>
+  <div class="row">
+    <button data-preset="strict">严格</button>
+    <button data-preset="balanced">均衡</button>
+    <button data-preset="loose">宽松</button>
+  </div>
+</div>
+
+<div class="group">
+  <div class="label">编辑审查</div>
+  <div class="row">
+    <button data-edits="local">工作区编辑直接放行</button>
+    <button data-edits="always">每次编辑都审查</button>
+  </div>
+</div>
+
+<div class="status" id="status">正在连接…</div>
+
+<script>
+  let nextId = 1;
+  const pending = new Map();
+  const statusEl = document.getElementById('status');
+  const dotEl = document.getElementById('dot');
+  const modeColors = { enforce: '#22c55e', observe: '#eab308', off: '#9ca3af' };
+  const modeNames = { enforce: '正常审查', observe: '观察模式', off: '关闭审查' };
+  const presetNames = { strict: '严格', balanced: '均衡', loose: '宽松' };
+
+  function send(msg) { window.parent.postMessage(msg, '*'); }
+  function request(method, params) {
+    const id = nextId++;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      send({ jsonrpc: '2.0', id, method, params });
+    });
+  }
+  function render(state) {
+    if (!state) return;
+    document.querySelectorAll('[data-mode]').forEach(b =>
+      b.classList.toggle('active', b.dataset.mode === state.mode));
+    document.querySelectorAll('[data-preset]').forEach(b =>
+      b.classList.toggle('active', b.dataset.preset === state.preset));
+    document.querySelectorAll('[data-edits]').forEach(b =>
+      b.classList.toggle('active', b.dataset.edits === state.reviewEdits));
+    dotEl.style.background = modeColors[state.mode] || '#9ca3af';
+    statusEl.textContent = '当前：' + (modeNames[state.mode] || state.mode) +
+      ' / ' + (presetNames[state.preset] || state.preset || '自定义');
+  }
+  async function callTool(name, args) {
+    statusEl.textContent = '正在应用…';
+    try {
+      const result = await request('tools/call', { name, arguments: args || {} });
+      render(result.structuredContent);
+    } catch (e) {
+      statusEl.textContent = '应用失败：' + (e && e.message ? e.message : e);
+    }
+  }
+  document.querySelectorAll('[data-mode]').forEach(b =>
+    b.addEventListener('click', () => callTool('app_set_mode', { mode: b.dataset.mode })));
+  document.querySelectorAll('[data-preset]').forEach(b =>
+    b.addEventListener('click', () => callTool('app_set_preset', { preset: b.dataset.preset })));
+  document.querySelectorAll('[data-edits]').forEach(b =>
+    b.addEventListener('click', () => callTool('app_set_edits', { reviewEdits: b.dataset.edits })));
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== window.parent) return;
+    const msg = event.data;
+    if (!msg || msg.jsonrpc !== '2.0') return;
+    if (msg.id != null && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message || 'host error'));
+      else resolve(msg.result);
+      return;
+    }
+    if (msg.method === 'ui/notifications/tool-result') {
+      render(msg.params && msg.params.structuredContent);
+    }
+  });
+
+  (async () => {
+    try {
+      await request('ui/initialize', {
+        protocolVersion: '2026-01-26',
+        clientInfo: { name: 'bivia-auto-review-panel', version: '0.2.0' },
+        appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] },
+      });
+      send({ jsonrpc: '2.0', method: 'ui/notifications/initialized' });
+      await callTool('app_get_state', {});
+    } catch (e) {
+      statusEl.textContent = '连接宿主失败：' + (e && e.message ? e.message : e);
+    }
+  })();
+</script>
+</body>
+</html>

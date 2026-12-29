@@ -1,0 +1,1 @@
+{"bivia-auto-review":{"PostToolUse":[{"hooks":[{"command":"node ./scripts/review.mjs post","timeout":25,"type":"command"}],"matcher":"search_web|call_mcp_tool|mcp_.*"}],"PreToolUse":[{"hooks":[{"command":"node ./scripts/review.mjs pre","timeout":25,"type":"command"}],"matcher":"run_command|write_file|edit_file|call_mcp_tool|mcp_.*|invoke_subagent"}]}}

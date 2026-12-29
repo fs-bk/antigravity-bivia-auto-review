@@ -1,0 +1,1 @@
+{"mcpServers":{"review":{"args":["${PLUGIN_ROOT}/scripts/mcp-server.mjs"],"command":"node"}}}
